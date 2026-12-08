@@ -1,5 +1,5 @@
 /**
- * 8 种标准化基础躯干（Circle、Squircle、Hexagon、Cloud、Capsule、Droplet、Star、Blob）。
+ * 8 种标准化基础躯干（Circle、Sphere、Squircle、Hexagon、Cloud、Capsule、Droplet、Star）。
  *
  * 每个躯干同时提供：
  * 1. 归一化到 [-1, 1] 的采样顶点，方便 Android / Flutter / Canvas 2D 按任意半径直接缩放；
@@ -8,7 +8,7 @@
 import type { AvatarDefinition } from '../core/types.ts';
 import type { Pt } from './ring.ts';
 
-export type ShapeId = 'circle' | 'sphere' | 'squircle' | 'hexagon' | 'cloud' | 'capsule' | 'droplet' | 'star' | 'blob';
+export type ShapeId = 'circle' | 'sphere' | 'squircle' | 'hexagon' | 'cloud' | 'capsule' | 'droplet' | 'star';
 
 export interface CanonicalShape {
   id: ShapeId;
@@ -146,19 +146,6 @@ const starVerts: Pt[] = Array.from({ length: 10 }, (_, i) => {
   return { x: 50 + Math.cos(a) * r, y: 51 + Math.sin(a) * r };
 });
 
-const blobControlPts: Pt[] = [
-  { x: 50, y: 12 },
-  { x: 72, y: 16 },
-  { x: 85, y: 34 },
-  { x: 87, y: 61 },
-  { x: 74, y: 83 },
-  { x: 50, y: 88 },
-  { x: 26, y: 83 },
-  { x: 13, y: 61 },
-  { x: 15, y: 34 },
-  { x: 28, y: 16 },
-];
-
 export const SHAPES: readonly CanonicalShape[] = [
   {
     id: 'circle',
@@ -254,18 +241,6 @@ export const SHAPES: readonly CanonicalShape[] = [
       name: 'Star',
       body: { path: polygonToRoundedPath(starVerts, 9) },
       eyes: { x: 50, y: 51, spacing: 15, scale: 0.96 },
-    },
-  },
-  {
-    id: 'blob',
-    name: '果冻 Blob',
-    unitPoints: normalizePoints(blobControlPts),
-    definition: {
-      version: 1,
-      id: 'shape-blob',
-      name: 'Blob',
-      body: { path: catmullRomPath(blobControlPts, 1) },
-      eyes: { x: 50, y: 50, spacing: 18, scale: 1.15 },
     },
   },
 ] as const;

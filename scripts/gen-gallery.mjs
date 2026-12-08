@@ -77,36 +77,12 @@ const add = (id, name, path, eyes) => avatars.push({ version: 1, id, name, body:
 // ---------------------------------------------------------------------------
 // Grok / Agent 风格 Bot 家族
 
-// Grok Pod：浑圆穹顶头舱 + 稳重悬浮底座
-add(
-  'grok-pod',
-  'Grok Pod',
-  ellipse(50, 46, 36, 33) + rrect(26, 70, 48, 16, 8),
-  { x: 50, y: 45, spacing: 18, scale: 1.15 },
-);
-
-// Relay：圆润机头 + 顶部粗天线信号球
-add(
-  'relay',
-  'Relay',
-  rrect(16, 30, 68, 56, 24) + rrect(45, 16, 10, 18, 4) + circle(50, 15, 7),
-  { x: 50, y: 56, spacing: 18, scale: 1.12 },
-);
-
 // Mecha：圆角头部 + 两侧厚实耳机耳罩
 add(
   'mecha',
   'Mecha',
   rrect(20, 20, 60, 62, 22) + rrect(10, 36, 14, 30, 7) + rrect(76, 36, 14, 30, 7),
   { x: 50, y: 49, spacing: 17, scale: 1.1 },
-);
-
-// Droid：头罩 + 颈柱 + 紧凑身躯
-add(
-  'droid',
-  'Droid',
-  rrect(19, 14, 62, 42, 18) + rrect(41, 52, 18, 10, 4) + rrect(28, 59, 44, 29, 12),
-  { x: 50, y: 34, spacing: 17, scale: 1.08 },
 );
 
 // Neko：软萌猫耳伙伴 Bot
