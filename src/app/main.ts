@@ -185,7 +185,7 @@ function upgradeThumbnails(): void {
   const queue = all.filter((d) => !thumbSvg.has(d.id));
   const idle: (cb: () => void) => void =
     'requestIdleCallback' in window
-      ? (cb) => (window as Window & { requestIdleCallback: (cb: () => void) => void }).requestIdleCallback(cb)
+      ? (cb) => (window as Window & { requestIdleCallback: (cb: () => void, options?: { timeout: number }) => void }).requestIdleCallback(cb, { timeout: 120 })
       : (cb) => setTimeout(cb, 20);
   const step = () => {
     const def = queue.shift();
@@ -332,6 +332,8 @@ function syncMaterials(): void {
       bot.setMaterial(material);
       syncMaterials();
       updateEmbedPreview();
+      thumbSvg.clear();
+      upgradeThumbnails();
     });
     materialPills.append(button);
   }

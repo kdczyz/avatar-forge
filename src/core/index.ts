@@ -18,7 +18,7 @@ export {
   DEFAULT_DEPTH,
   DEFAULT_EYE_COLOR,
 } from './frame.ts';
-export type { Frame, FramePath, FrameShape, EyeMark, Matrix, ViewBasis, Prepared } from './frame.ts';
+export type { Frame, FramePath, FrameShape, EyeMark, SurfaceEye, Matrix, ViewBasis, Prepared } from './frame.ts';
 export { renderSvg, placeholderSvg } from './svg.ts';
 export { mountCanvas, paintFrame, fitSquare } from './paint.ts';
 export type { Surface, Square } from './paint.ts';

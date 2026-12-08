@@ -31,6 +31,13 @@ export type EyeMark =
   | { shape: 'arc'; d: string; strokeWidth: number }
   | { shape: 'path'; d: string };
 
+/** 毛发着色器使用的眼睛：静止轮廓与凝视位移分离，眼窝才能随头部转动。 */
+export interface SurfaceEye {
+  mark: EyeMark;
+  dx: number;
+  dy: number;
+}
+
 export interface FramePath {
   id: string;
   d: string;
@@ -70,6 +77,8 @@ export interface Frame {
   shapes: FrameShape[];
   /** 这一帧的姿态（已含缓动），可以直接作为下一帧的 `poseBlend.from`。 */
   pose: PoseLike;
+  /** 非枚举的 3D 表面数据，只供 WebGL 毛绒材质使用，不影响帧序列化与静态导出。 */
+  surface: { volume: Volume; view: ViewBasis; scale: number; eyes: SurfaceEye[] };
 }
 
 // ---------------------------------------------------------------------------
@@ -459,6 +468,7 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
 
   const paths = new Map<string, FramePath>();
   const items: { depth: number; shape: FrameShape }[] = [];
+  const surfaceEyes: SurfaceEye[] = [];
   const pathFor = (d: string, evenOdd: boolean, box: Box, id?: string): FramePath => {
     let path = paths.get(d);
     if (!path) {
@@ -494,6 +504,8 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
       const xDepth = -v.sY * v.cP;
 
       centers.forEach(([cx, cy], idx) => {
+        const restMark: EyeMark = { shape: 'path', d: ringPath(options.eyeRings![idx], cx, cy, s, blinkScale, 0, 0) };
+        surfaceEyes.push({ mark: restMark, dx, dy });
         const plane = vol.eyePlanes[idx];
         if (!eyeVisible(v, plane)) return;
         const z = plane.z + dx * plane.dzdx + dy * plane.dzdy;
@@ -509,7 +521,9 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
         });
       });
     } else {
-      eyeStates(p, blended).forEach((e, idx) => {
+      const states = eyeStates(p, blended);
+      for (const e of states) surfaceEyes.push({ mark: eyeMark({ ...e, dx: 0, dy: 0 }), dx: e.dx, dy: e.dy });
+      states.forEach((e, idx) => {
         const plane = vol.eyePlanes[idx];
         if (!eyeVisible(v, plane)) return;
         const halfW = e.w * (e.plain === 'pill' ? 0.5 : HAPPY_ARC.halfWidth + 0.5 * HAPPY_ARC.stroke);
@@ -643,7 +657,12 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
     ...marks,
   ].map((s, i) => (s.kind === 'ribbon' ? { ...s, key: `ribbon-${i}` } : s));
 
-  return { name: p.def.name, color, highlight, shadow, clay, material, bodyBox: b, ink, paths: [...paths.values()], root, shapes: ordered, pose: blended };
+  const frame = { name: p.def.name, color, highlight, shadow, clay, material, bodyBox: b, ink, paths: [...paths.values()], root, shapes: ordered, pose: blended } as Frame;
+  Object.defineProperty(frame, 'surface', {
+    value: { volume: vol, view: v, scale: shrink, eyes: surfaceEyes },
+    enumerable: false,
+  });
+  return frame;
 }
 
 /** 一帧可用的方形范围（viewBox 单位），canvas 用它做位图上限。 */

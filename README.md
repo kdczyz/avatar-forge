@@ -8,7 +8,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 42 个几何/校验/投影/帧/材质/引擎用例
+npm test           # 45 个几何/校验/投影/材质/毛发网格/引擎用例
 npm run build      # tsc --noEmit && vite build
 ```
 
@@ -64,7 +64,8 @@ npm run build      # tsc --noEmit && vite build
 
 - 图库（5 个自研 Bot 形象 + 2 种基础躯干，同库展示）+ 缩略图（先用剪影，空闲时升级成真正的 3D 静帧）
 - 颜色（调色板 / 取色器）、黏土 / 毛绒 / 扁平材质、体积深度、尺寸、状态 6 档、**表情 15 种**、跟随光标、减少动效
-- 毛绒材质同时覆盖 Canvas 动画与 SVG 导出：细颗粒绒面、沿真实轮廓的短纤维和柔和外绒，不使用刮痕式线条
+- 毛绒材质使用 WebGL2 实体网格 + 5 层毛壳 + 按面积播种的弯曲毛丝，眼睛嵌在带压痕与掠射光的眼窝中
+- WebGL2 不可用时回退到本地 2D 绒面；SVG 静帧与 PNG 导出使用对应的矢量纤维滤镜
 - 「逗它一下」：给一个 1.6 s 的瞬时反应（惊讶 / 爱心 / 不爽 / 好奇 / 困倦）
 - **姿态过渡**：状态与表情切换都从"屏幕上正在显示的那一帧"缓动 420 ms（smoothstep），中途再切会从当前进度继续
 - 拖动舞台转身（叠加视角）
@@ -112,6 +113,8 @@ tests/           几何、校验、投影、帧、图库、引擎用例
 ```
 
 ## 接口文档
+
+毛绒的 WebGL2 渲染算法适配自 MIT 许可的 [Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar)；许可与适配范围见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 当前版本的完整公开接口按模块整理在：
 

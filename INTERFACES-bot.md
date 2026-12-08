@@ -30,6 +30,7 @@
 - `AvatarDefinition`：`{ version: 1; id: string; name: string; body: { path: string }; eyes: { x: number; y: number; spacing: number; scale: number } }`（`src/core/types.ts:L18-L27`、`src/core/types.ts:L8-L16`）
 - `PoseLike`：19 字段数值姿态（`yaw/pitch/roll/lift/sx/sy/gazeX/gazeY/blink/squintL/squintR/eyes/ribbons/cage/sweep/bang/dots/bloom/bloomAge`，`src/core/types.ts:L127-L149`）
 - `RenderOptions`：`src/core/types.ts`，含 `color/highlightColor/shadowColor/eyeColor/size/depth/clay/material/view/time/gaze/state/mood/stateAge/reducedMotion/expression/poseBlend/eyeRings/blinkScale/orbit/badge`；`material` 为 `clay | plush | flat`，优先于向下兼容的 `clay` 布尔。
+- `SurfaceEye`：毛发眼窝使用的眼睛数据 `{ mark: EyeMark; dx: number; dy: number }`；静止轮廓与凝视位移分离。
 - `Bounds`：`{ minX; minY; maxX; maxY: number }`（`src/core/path.ts:L18-L23`）
 - `Box`：`{ x; y; w; h: number }`（`src/core/fx.ts:L20-L25`）
 - `Rim`：`{ cx: number; cy: number; at: (angle: number) => number; max: number }`（`src/core/fx.ts:L34-L39`）
@@ -425,7 +426,9 @@ export function badgePiece(
 
 ## 8. `clay.ts` — 黏土与毛绒表面质感
 
-Canvas 2D 与 SVG 通用。黏土使用左上角高光 + 右下角内阴影；毛绒使用可复用的细颗粒纹理、沿真实 alpha 轮廓梯度生长的短纤维，以及多层低透明外绒。SVG 版以噪声位移、漫射光照和算术混色实现同一材质，不使用刮痕式线条。
+Canvas 2D 与 SVG 通用。黏土使用左上角高光 + 右下角内阴影；`applyPlushToCanvas` / `svgPlushFilter` 是本地降级与静帧导出材质。
+
+实时 `material: 'plush'` 优先走 `src/core/dom/fluffy/` 的 WebGL2 渲染器：从 `Volume` 构建封闭三角网格，按面积散布固定毛根，以实体层、5 层毛壳与弯曲 tapered 毛丝三遍绘制；染色色阶、模型空间梳毛方向、掠射光与眼窝压痕均来自同一表面模型。WebGL2 不可用或上下文丢失时回到本地 2D 材质。算法适配自 MIT 许可的 Open Bot Avatar，见根目录 `THIRD_PARTY_NOTICES.md`。
 
 ### 8.1 类型 / 接口
 
