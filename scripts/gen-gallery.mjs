@@ -77,14 +77,6 @@ const add = (id, name, path, eyes) => avatars.push({ version: 1, id, name, body:
 // ---------------------------------------------------------------------------
 // Grok / Agent 风格 Bot 家族
 
-// Mecha：圆角头部 + 两侧厚实耳机耳罩
-add(
-  'mecha',
-  'Mecha',
-  rrect(20, 20, 60, 62, 22) + rrect(10, 36, 14, 30, 7) + rrect(76, 36, 14, 30, 7),
-  { x: 50, y: 49, spacing: 17, scale: 1.1 },
-);
-
 // Neko：软萌猫耳伙伴 Bot
 add(
   'neko',
@@ -164,28 +156,6 @@ add(
   'Orbiter',
   circle(50, 49, 27) + ring(50, 54, 41, 12, 6.5, -0.26),
   { x: 50, y: 46, spacing: 15, scale: 1.05 },
-);
-
-// Mochi：上窄下宽的超 Q 弹麻薯 Bot
-add(
-  'mochi',
-  'Mochi',
-  blob(
-    [
-      [50, 14],
-      [71, 20],
-      [85, 44],
-      [87, 68],
-      [71, 86],
-      [50, 88],
-      [29, 86],
-      [13, 68],
-      [15, 44],
-      [29, 20],
-    ],
-    0.95,
-  ),
-  { x: 50, y: 50, spacing: 17, scale: 1.15 },
 );
 
 mkdirSync('gallery', { recursive: true });

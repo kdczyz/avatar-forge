@@ -1,5 +1,5 @@
 /**
- * 8 种标准化基础躯干（Circle、Sphere、Squircle、Hexagon、Cloud、Capsule、Droplet、Star）。
+ * 6 种标准化基础躯干（Sphere、Squircle、Hexagon、Cloud、Droplet、Star）。
  *
  * 每个躯干同时提供：
  * 1. 归一化到 [-1, 1] 的采样顶点，方便 Android / Flutter / Canvas 2D 按任意半径直接缩放；
@@ -8,7 +8,7 @@
 import type { AvatarDefinition } from '../core/types.ts';
 import type { Pt } from './ring.ts';
 
-export type ShapeId = 'circle' | 'sphere' | 'squircle' | 'hexagon' | 'cloud' | 'capsule' | 'droplet' | 'star';
+export type ShapeId = 'sphere' | 'squircle' | 'hexagon' | 'cloud' | 'droplet' | 'star';
 
 export interface CanonicalShape {
   id: ShapeId;
@@ -148,18 +148,6 @@ const starVerts: Pt[] = Array.from({ length: 10 }, (_, i) => {
 
 export const SHAPES: readonly CanonicalShape[] = [
   {
-    id: 'circle',
-    name: '圆盘 Circle',
-    unitPoints: circlePts,
-    definition: {
-      version: 1,
-      id: 'shape-circle',
-      name: 'Circle',
-      body: { path: 'M11 50A39 39 0 1 1 89 50A39 39 0 1 1 11 50Z' },
-      eyes: { x: 50, y: 48, spacing: 18, scale: 1.15 },
-    },
-  },
-  {
     id: 'sphere',
     name: '球形 Sphere',
     unitPoints: circlePts,
@@ -205,18 +193,6 @@ export const SHAPES: readonly CanonicalShape[] = [
       name: 'Cloud',
       body: { path: catmullRomPath(cloudControlPts, 0.95) },
       eyes: { x: 50, y: 52, spacing: 17, scale: 1.05 },
-    },
-  },
-  {
-    id: 'capsule',
-    name: '胶囊 Capsule',
-    unitPoints: sampleSuperellipseUnit(3.0, 1, 0.82, 48),
-    definition: {
-      version: 1,
-      id: 'shape-capsule',
-      name: 'Capsule',
-      body: { path: 'M43 17H57A33 33 0 0 1 90 50A33 33 0 0 1 57 83H43A33 33 0 0 1 10 50A33 33 0 0 1 43 17Z' },
-      eyes: { x: 50, y: 49, spacing: 18, scale: 1.1 },
     },
   },
   {

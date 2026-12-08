@@ -209,7 +209,7 @@ function updateMeta(): void {
 }
 
 function updateEmbedPreview(): void {
-  const shapeAttr = current.id.startsWith('shape-') ? `shape="${current.id.slice(6)}"` : `shape="circle"`;
+  const shapeAttr = current.id.startsWith('shape-') ? `shape="${current.id.slice(6)}"` : `shape="sphere"`;
   const colorAttr = PALETTES.some((p) => p.id === currentPaletteId) ? `palette="${currentPaletteId}"` : `color="${customColor}"`;
   const attrs = [shapeAttr, colorAttr, `state="${state}"`, `size="${Math.min(180, size)}"`];
   if (moodMode !== 'auto') attrs.push(`mood="${moodMode}"`);

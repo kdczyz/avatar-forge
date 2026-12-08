@@ -62,7 +62,7 @@ npm run build      # tsc --noEmit && vite build
 
 ## 工作台功能
 
-- 图库（7 个自研 Bot 形象 + 8 种基础躯干，同库展示）+ 缩略图（先用剪影，空闲时升级成真正的 3D 静帧）
+- 图库（5 个自研 Bot 形象 + 6 种基础躯干，同库展示）+ 缩略图（先用剪影，空闲时升级成真正的 3D 静帧）
 - 颜色（调色板 / 取色器）、体积深度、尺寸、状态 6 档、**表情 15 种**、跟随光标、减少动效
 - 「逗它一下」：给一个 1.6 s 的瞬时反应（惊讶 / 爱心 / 不爽 / 好奇 / 困倦）
 - **姿态过渡**：状态与表情切换都从"屏幕上正在显示的那一帧"缓动 420 ms（smoothstep），中途再切会从当前进度继续
@@ -87,7 +87,7 @@ src/bot/         Grok 风格头像引擎（当前主线）
   ring.ts         48 点眼环几何（基础形状与采样）
   spring.ts       弹簧插值（眼环逐点形变）
   scheduler.ts    双节奏状态机（状态节拍调度）
-  shapes.ts       8 种基础躯干形状定义
+  shapes.ts       6 种基础躯干形状定义
   palettes.ts     12 套调色板
   effects.ts      彩带 / 粒子等效果几何
   clay.ts         伪 3D 黏土体积着色
@@ -106,7 +106,7 @@ src/core/        渲染核心（JSON 契约 → 帧 → SVG/canvas）
   paint.ts        canvas 渲染（位图 fit + Path2D 缓存）
   svg.ts          静帧导出
 src/app/         工作台 UI（原生 DOM）
-gallery/         7 个自研头像定义（由 scripts/gen-gallery.mjs 生成）
+gallery/         5 个自研头像定义（由 scripts/gen-gallery.mjs 生成）
 tests/           几何、校验、投影、帧、图库、引擎用例
 ```
 
@@ -121,8 +121,8 @@ tests/           几何、校验、投影、帧、图库、引擎用例
 
 `gallery/*.json` 全部由 `scripts/gen-gallery.mjs` 用图元（圆、椭圆、圆角矩形、多边形、
 星形、环带）现场拼出来，并由测试逐条校验。
-7 个形象分两组：机舱线（`mecha` / `orbiter`）、
-伙伴线（`neko` / `spark` / `guardian` / `ghost`（Phantom）/ `mochi`）。
+5 个形象分两组：机舱线（`orbiter`）、
+伙伴线（`neko` / `spark` / `guardian` / `ghost`（Phantom））。
 
 设计约束沿用契约：一个主导体（脸）+ 至多一件附属物，附属物根部要粗（不能是细鳍），
 所有几何留在 8..92 内，眼睛必须是主导体上最实的一块。

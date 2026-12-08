@@ -95,9 +95,9 @@ describe('BotScheduler', () => {
   });
 });
 
-describe('8 canonical shapes & 12 palettes', () => {
-  it('validates all 8 shapes including true 3D sphere and renders clay SVG frames', () => {
-    expect(SHAPES.length).toBe(8);
+describe('6 canonical shapes & 12 palettes', () => {
+  it('validates all 6 shapes including true 3D sphere and renders clay SVG frames', () => {
+    expect(SHAPES.length).toBe(6);
     expect(PALETTES.length).toBe(12);
     const sphereShape = SHAPES.find((s) => s.id === 'sphere');
     expect(sphereShape).toBeDefined();
