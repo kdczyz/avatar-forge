@@ -243,7 +243,8 @@ export function paintFrame(surface: Surface, frame: Frame, size: number): void {
         if (!baseBodyDrawn) {
           baseBodyDrawn = true;
           ctx.setTransform(1, 0, 0, 1, 0, 0);
-          ctx.drawImage(clay.body, 0, 0);
+          // 毛绒的 front 已包含外扩绒光与轮廓纤维；黏土仍直接画 body。
+          ctx.drawImage(frame.material === 'plush' ? clay.front : clay.body, 0, 0);
           while (i < frame.shapes.length && frame.shapes[i].kind === 'slice') i++;
           continue;
         }

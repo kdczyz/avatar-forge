@@ -19,7 +19,7 @@
 | `shapes.ts` | 2 种标准化躯干（归一化顶点 + `AvatarDefinition`） | `ShapeId` `CanonicalShape` `SHAPES` `findShape` |
 | `palettes.ts` | 12 套黏土色板 + OKLCH 派生 | `BotPalette` `PALETTES` `DEFAULT_PALETTE` `findPalette` `derivePalette` |
 | `effects.ts` | 轨道粒子与通知角标的纯几何数据 | `OrbitPiece` `BadgePiece` `orbitPieces` `badgePiece` |
-| `clay.ts` | Canvas 2D / SVG 伪 3D 黏土高光与内阴影 | `ClayScratch` `createClayScratch` `applyClayToCanvas` `svgClayFilter` |
+| `clay.ts` | Canvas 2D / SVG 黏土与毛绒表面着色 | `ClayScratch` `createClayScratch` `applyClayToCanvas` `applyPlushToCanvas` `svgClayFilter` `svgPlushFilter` |
 | `grok-bot.ts` | 无框架控制器 `GrokBot` + Web Component `<grok-bot>` | `GrokBotOptions` `GrokBot` `GrokBotElement` `registerGrokBot` |
 
 ### 0.2 核心类型契约（被引用的外部类型）
@@ -29,7 +29,7 @@
 - `BadgeKind`：`'none' | 'red' | 'blue'`（`src/core/types.ts:L51`）
 - `AvatarDefinition`：`{ version: 1; id: string; name: string; body: { path: string }; eyes: { x: number; y: number; spacing: number; scale: number } }`（`src/core/types.ts:L18-L27`、`src/core/types.ts:L8-L16`）
 - `PoseLike`：19 字段数值姿态（`yaw/pitch/roll/lift/sx/sy/gazeX/gazeY/blink/squintL/squintR/eyes/ribbons/cage/sweep/bang/dots/bloom/bloomAge`，`src/core/types.ts:L127-L149`）
-- `RenderOptions`：`src/core/types.ts:L58-L100`，含 `color/highlightColor/shadowColor/eyeColor/size/depth/clay/view/time/gaze/state/mood/stateAge/reducedMotion/expression/poseBlend/eyeRings/blinkScale/orbit/badge`
+- `RenderOptions`：`src/core/types.ts`，含 `color/highlightColor/shadowColor/eyeColor/size/depth/clay/material/view/time/gaze/state/mood/stateAge/reducedMotion/expression/poseBlend/eyeRings/blinkScale/orbit/badge`；`material` 为 `clay | plush | flat`，优先于向下兼容的 `clay` 布尔。
 - `Bounds`：`{ minX; minY; maxX; maxY: number }`（`src/core/path.ts:L18-L23`）
 - `Box`：`{ x; y; w; h: number }`（`src/core/fx.ts:L20-L25`）
 - `Rim`：`{ cx: number; cy: number; at: (angle: number) => number; max: number }`（`src/core/fx.ts:L34-L39`）
@@ -423,9 +423,9 @@ export function badgePiece(
 
 ---
 
-## 8. `clay.ts` — 伪 3D 黏土质感
+## 8. `clay.ts` — 黏土与毛绒表面质感
 
-Canvas 2D 与 SVG 通用；左上角高光 + 右下角内阴影（离屏偏移纯阴影，不回绘黑色遮罩像素，避免抗锯齿边缘发黑，`clay.ts:L1-L6`）。
+Canvas 2D 与 SVG 通用。黏土使用左上角高光 + 右下角内阴影；毛绒使用可复用的细颗粒纹理、沿真实 alpha 轮廓梯度生长的短纤维，以及多层低透明外绒。SVG 版以噪声位移、漫射光照和算术混色实现同一材质，不使用刮痕式线条。
 
 ### 8.1 类型 / 接口
 
@@ -467,7 +467,9 @@ export function svgClayFilter(id: string, highlightHex: string, shadowHex: strin
 ```
 返回完整 `<filter id="...">` 字符串：两次 `feGaussianBlur`+`feOffset`+`feComposite(out)`+`feFlood`+`feComposite(in)` 分别生成 innerShadow（flood-opacity 0.48，dx/dy -3.2，stdDeviation 3.2）与 innerHighlight（0.42，dx/dy 3.4，stdDeviation 2.6），最后 `feMerge` 合成 SourceGraphic + 两者。纯矢量，可无损缩放。
 
-内部 `hexToRgba(hex, alpha)`（`L8-L16`）：仅接受 `#rrggbb`，否则回落 `rgba(0,0,0,alpha)`。
+内部 `hexToRgba(hex, alpha)` 仅接受 `#rrggbb`，否则回落 `rgba(0,0,0,alpha)`。
+
+毛绒公开入口为 `applyPlushToCanvas(...)` 与 `svgPlushFilter(id, highlightHex, shadowHex)`。Canvas 将带外绒的合成结果写入 `scratch.front`，保留 `scratch.body` 供前后切片遮挡；纹理 tile 只创建一次，纤维种子固定，逐帧不闪。
 
 ---
 
@@ -486,7 +488,8 @@ export interface GrokBotOptions {
   eyeColor?: string;
   size?: number;
   depth?: number;
-  clay?: boolean;
+  clay?: boolean;               // 向下兼容；material 优先
+  material?: Material;          // clay / plush / flat
   state?: AvatarState;
   mood?: AvatarMood | 'auto' | null;
   orbit?: boolean;
@@ -547,8 +550,9 @@ setPalette(idOrColor: string): void;                      // L393-L396
 setEyeColor(hex: string | undefined): void;               // L398-L401
 setSize(px: number): void;                                // L403-L407（下限 24）
 setDepth(depth: number): void;                            // L409-L413（remountCanvas）
-setClay(clay: boolean): void;                             // L415-L418
-setOrbit(orbit: boolean): void;                           // L420-L423
+setClay(clay: boolean): void;                             // 兼容入口
+setMaterial(material: Material): void;                    // clay / plush / flat
+setOrbit(orbit: boolean): void;
 setBadge(badge: BadgeKind): void;                         // L425-L428
 setFollowPointer(follow: boolean): void;                  // L430-L436（关闭时 gaze 归零）
 setReducedMotion(reduced: boolean): void;                 // L438-L443
@@ -583,7 +587,7 @@ getState(): {
 
 `tick` 核心逻辑（`L260-L328`）：钳制 dt → `scheduler.update(dt, reducedMotion)`，若 mood 变化则 `beginBlend` → 视角平滑 → `renderOnce(now)` → 每 500ms 更新 fps → 判定 `canSleep`（reducedMotion，或 `sleepWhenIdle && state==='idle' && !orbit && badge==='none' && !dragging && !blendFrom && !viewTarget && !dirty && eyes.isSettled()`，`L300-L310`）→ 睡眠时置 `sleeping=true`、停 rAF、以 `nextWakeDelayMs()` 设定 `wakeTimer` 并在唤醒时 `advanceSleep(delayMs/1000)`；否则每帧回调 `onFrame` 并续帧。
 
-`currentRenderOptions` 桥接（`L331-L354`）：把 `palette.base/highlight/shadow`、眼色（`eyeColorOverride ?? palette.eye ?? DEFAULT_EYE_COLOR`）、`depth/clay/size/time`、调度器状态与 `stateAge/activeMood`、视线 `{x,y,weight:1}`、`view`、以及 `scheduler.eyes.getRings()` / `getBlinkScale()` 组装成 `RenderOptions`；`poseBlend` 由 `blendFrom.pose` 与 `BLEND_MS` 进度生成，进度到 1 时清空。
+`currentRenderOptions` 桥接：把 `palette.base/highlight/shadow`、眼色、`depth/clay/material/size/time`、调度器状态与 `stateAge/activeMood`、视线、`view`、眼环和眨眼缩放组装成 `RenderOptions`；`poseBlend` 由 `blendFrom.pose` 与 `BLEND_MS` 进度生成。
 
 事件绑定（`L143-L219`）：全局 `pointermove`（passive）驱动拖拽视角或 `setGazeTarget`（`followPointer` 关闭时归零）；`interactive` 时为 wrapper 绑定 `pointerdown/up/cancel`（含 `setPointerCapture` 与 `touchAction='none'`），轻点（位移 ≤ 3px）触发 `poke()`；`IntersectionObserver`（threshold 0.01）控制可见性与暂停/唤醒。
 
@@ -592,7 +596,7 @@ getState(): {
 ```ts
 static observedAttributes = [...ATTRS];   // L520
 ```
-`ATTRS`（`L502-L517`，非导出）共 14 个：`shape, color, palette, eye-color, state, mood, size, depth, clay, orbit, badge, follow, sleep-idle, reduced-motion`。
+`ATTRS`（非导出）共 15 个：`shape, color, palette, eye-color, state, mood, size, depth, clay, material, orbit, badge, follow, sleep-idle, reduced-motion`。
 
 **生命周期：**
 
@@ -619,7 +623,7 @@ get instance(): GrokBot | null;               // L617-L619
 
 | attribute | 初始值（connectedCallback） | 变更处理 |
 | --- | --- | --- |
-| `shape` | `(attr as ShapeId) \|\| 'circle'` | `setShape(newVal as ShapeId)`（仅非空） |
+| `shape` | `(attr as ShapeId) \|\| 'sphere'` | `setShape(newVal as ShapeId)`（仅非空） |
 | `color` / `palette` | `palette ?? color ?? 'coral'` | `setPalette(newVal)`（仅非空） |
 | `eye-color` | `attr ?? undefined` | `setEyeColor(newVal ?? undefined)` |
 | `state` | `(attr as AvatarState) \|\| 'idle'` | `setState(newVal as AvatarState)`（仅非空） |
@@ -627,6 +631,7 @@ get instance(): GrokBot | null;               // L617-L619
 | `size` | `Number(attr) \|\| 120` | `setSize(Number(newVal) \|\| 120)`（仅非空） |
 | `depth` | `hasAttribute ? Number(attr) : 6` | `setDepth(newVal === null ? 6 : Number(newVal))` |
 | `clay` | `attr !== 'false'`（默认开） | `setClay(newVal !== 'false')` |
+| `material` | `clay / plush / flat`，未设置时由 clay 推断 | 仅三个合法值触发 `setMaterial(newVal)` |
 | `orbit` | `hasAttribute && attr !== 'false'`（默认关） | `setOrbit(newVal !== null && newVal !== 'false')` |
 | `badge` | `(attr as BadgeKind) \|\| 'none'` | `setBadge((newVal as BadgeKind) \|\| 'none')` |
 | `follow` | `attr !== 'false'`（默认开） | `setFollowPointer(newVal !== 'false')` |
@@ -685,7 +690,7 @@ index.ts ── export * ──> 其余 8 个模块
 3. **状态驱动**（`scheduler.ts`）：`BotScheduler.update(dt)` 推进 `stateAge` 与两条计时器——表情轮换从 `STATE_CADENCES[state].pool` 按 `moodInterval` 随机抽取（`L197-L205`），眨眼按 `blinkInterval` 触发并按 18% 概率连眨（`L208-L213`）；`poke` 用 `burst` 覆盖当前表情 `durationSec` 后回落（`L186-L194`）；`setMood(非null)` 锁定表情暂停轮换。`reducedMotion` 下两条计时器均冻结，仅把收敛后的物理状态直传（`L184-L216`）。`nextWakeDelayMs()/advanceSleep()` 为休眠模式提供精确唤醒（`L223-L238`）。
 4. **控制器串联**（`grok-bot.ts`）：`GrokBot.tick` 以 rAF 为时钟调用 `scheduler.update(dt)`，检测 mood 变化时 `beginBlend()` 抓取上一帧 `frame.pose`（`L269-L273`、`L233-L236`）；然后把 `scheduler.eyes.getRings()`、`getBlinkScale()`、调度器状态/age、视线、视角、色板等打包成 `RenderOptions`（`currentRenderOptions`，`L330-L355`）；`computeFrame`（`core/frame.ts:L427`）消费这些字段：`eyeRings` + `blinkScale` 经 `ringPath` 生成眼睛路径（`core/frame.ts:L481-L501`）、`poseBlend` 经 `blendPoses` 做 420ms 姿态缓动（`core/frame.ts:L447-L448`）、`orbitPieces`/`badgePiece` 生成外围图层（`core/frame.ts:L576`、`L588`）；`paintFrame` 把帧画到 Canvas，黏土路径由 `applyClayToCanvas` 施加（`core/paint.ts:L201-L229`）。`renderOnce` 缓存 `lastPose` 供下次过渡（`L360`）。`toSvg` 走同一 options 但强制 `reducedMotion: true`，交给 `renderSvg` 输出静态矢量图（`L472-L474`）。
 5. **降帧与可见性**（`grok-bot.ts`）：`canSleep` 判定成立（且非 reducedMotion）时用 `scheduler.nextWakeDelayMs()` 设定时器，休眠期间停 rAF；唤醒先 `advanceSleep` 快进计时器再 `wake()`（`L300-L324`）。`IntersectionObserver` 在离开视口时 `pauseLoop()` 并回调 `onFrame({sleeping:true, visible:false, fps:0})`（`L202-L218`）。
-6. **Web Component 桥接**（`grok-bot.ts:L519-L626`）：`<grok-bot>` 的 14 个 attributes 在 `connectedCallback` 转成 `GrokBotOptions`，后续由 `attributeChangedCallback` 转发到对应 setter；`poke()` 返回结果并派发 `grok-poke` 事件；`registerGrokBot()` 完成标签注册。
+6. **Web Component 桥接**：`<grok-bot>` 的 15 个 attributes 在 `connectedCallback` 转成 `GrokBotOptions`，后续由 `attributeChangedCallback` 转发到对应 setter；`poke()` 返回结果并派发 `grok-poke` 事件；`registerGrokBot()` 完成标签注册。
 
 ---
 
@@ -699,7 +704,7 @@ index.ts ── export * ──> 其余 8 个模块
 | `shapes.ts` | `ShapeId`, `CanonicalShape`, `SHAPES`, `findShape` (4) |
 | `palettes.ts` | `BotPalette`, `PALETTES`, `DEFAULT_PALETTE`, `findPalette`, `derivePalette` (5) |
 | `effects.ts` | `OrbitPiece`, `BadgePiece`, `orbitPieces`, `badgePiece` (4) |
-| `clay.ts` | `ClayScratch`, `createClayScratch`, `applyClayToCanvas`, `svgClayFilter` (4) |
+| `clay.ts` | `ClayScratch`, `createClayScratch`, `applyClayToCanvas`, `applyPlushToCanvas`, `svgClayFilter`, `svgPlushFilter` (6) |
 | `grok-bot.ts` | `GrokBotOptions`, `GrokBot`, `GrokBotElement`, `registerGrokBot` (4) |
 | `index.ts` | 上述 8 模块的 `export *`（自身无新符号） |
 

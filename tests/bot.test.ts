@@ -215,6 +215,9 @@ describe('surface materials', () => {
     const plush = renderSvg(def, { material: 'plush', size: 128 });
     expect(plush).toContain('feTurbulence');
     expect(plush).toContain('feDisplacementMap');
+    expect(plush).toContain('feDiffuseLighting');
+    expect(plush).toContain('operator="arithmetic"');
+    expect(plush).toContain('feMergeNode in="plushHalo"');
     expect(plush).toContain('filter="url(#clay-');
 
     const clay = renderSvg(def, { material: 'clay', size: 128 });

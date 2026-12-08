@@ -1,6 +1,6 @@
 # Avatar Forge
 
-一个 Grok 风格的 Agent 头像引擎与工作台：**伪 3D 黏土体积 + 48 点眼环弹簧插值 +
+一个 Grok 风格的 Agent 头像引擎与工作台：**伪 3D 黏土/毛绒体积 + 48 点眼环弹簧插值 +
 双节奏状态机**，渲染全程零框架、零依赖，可直接作为原生 Web Component `<grok-bot>` 嵌入宿主。
 
 ## 快速开始
@@ -8,7 +8,7 @@
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 45 个几何/校验/投影/帧/引擎用例
+npm test           # 42 个几何/校验/投影/帧/材质/引擎用例
 npm run build      # tsc --noEmit && vite build
 ```
 
@@ -63,7 +63,8 @@ npm run build      # tsc --noEmit && vite build
 ## 工作台功能
 
 - 图库（5 个自研 Bot 形象 + 2 种基础躯干，同库展示）+ 缩略图（先用剪影，空闲时升级成真正的 3D 静帧）
-- 颜色（调色板 / 取色器）、体积深度、尺寸、状态 6 档、**表情 15 种**、跟随光标、减少动效
+- 颜色（调色板 / 取色器）、黏土 / 毛绒 / 扁平材质、体积深度、尺寸、状态 6 档、**表情 15 种**、跟随光标、减少动效
+- 毛绒材质同时覆盖 Canvas 动画与 SVG 导出：细颗粒绒面、沿真实轮廓的短纤维和柔和外绒，不使用刮痕式线条
 - 「逗它一下」：给一个 1.6 s 的瞬时反应（惊讶 / 爱心 / 不爽 / 好奇 / 困倦）
 - **姿态过渡**：状态与表情切换都从"屏幕上正在显示的那一帧"缓动 420 ms（smoothstep），中途再切会从当前进度继续
 - 拖动舞台转身（叠加视角）
@@ -90,7 +91,7 @@ src/bot/         Grok 风格头像引擎（当前主线）
   shapes.ts       2 种基础躯干形状定义
   palettes.ts     12 套调色板
   effects.ts      彩带 / 粒子等效果几何
-  clay.ts         伪 3D 黏土体积着色
+  clay.ts         黏土 / 毛绒表面着色（Canvas + SVG）
   grok-bot.ts     GrokBot 控制器 + 原生 <grok-bot> Web Component
   index.ts        引擎公共导出（统一入口）
 src/core/        渲染核心（JSON 契约 → 帧 → SVG/canvas）
@@ -114,7 +115,7 @@ tests/           几何、校验、投影、帧、图库、引擎用例
 
 当前版本的完整公开接口按模块整理在：
 
-- [INTERFACES-bot.md](INTERFACES-bot.md) — `src/bot/` 引擎：眼环、弹簧、状态机、形状、调色板、效果、黏土着色、Web Component
+- [INTERFACES-bot.md](INTERFACES-bot.md) — `src/bot/` 引擎：眼环、弹簧、状态机、形状、调色板、效果、黏土/毛绒着色、Web Component
 - [INTERFACES-core.md](INTERFACES-core.md) — `src/core/` 渲染核心与 `src/app/` 工作台入口
 
 ## 形象库
