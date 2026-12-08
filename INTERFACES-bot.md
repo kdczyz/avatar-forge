@@ -16,7 +16,7 @@
 | `ring.ts` | 48 点闭合眼环拓扑、15 种表情库、插值、SVG 路径 | `Pt` `EyeRing` `EyePair` `RingParams` `POINT_COUNT` `EXPRESSIONS` `ENVELOPE_N` `RING_ENVELOPE` + 8 个函数 |
 | `spring.ts` | 三缓冲 + 二阶阻尼弹簧、眨眼、视线低通滤波 | `SpringOptions` `SpringEyeEngine` |
 | `scheduler.ts` | 双节奏状态机（表情轮换 / 独立眨眼）、poke、休眠唤醒 | `StateCadence` `STATE_CADENCES` `SchedulerOptions` `BotScheduler` |
-| `shapes.ts` | 6 种标准化躯干（归一化顶点 + `AvatarDefinition`） | `ShapeId` `CanonicalShape` `SHAPES` `findShape` |
+| `shapes.ts` | 2 种标准化躯干（归一化顶点 + `AvatarDefinition`） | `ShapeId` `CanonicalShape` `SHAPES` `findShape` |
 | `palettes.ts` | 12 套黏土色板 + OKLCH 派生 | `BotPalette` `PALETTES` `DEFAULT_PALETTE` `findPalette` `derivePalette` |
 | `effects.ts` | 轨道粒子与通知角标的纯几何数据 | `OrbitPiece` `BadgePiece` `orbitPieces` `badgePiece` |
 | `clay.ts` | Canvas 2D / SVG 伪 3D 黏土高光与内阴影 | `ClayScratch` `createClayScratch` `applyClayToCanvas` `svgClayFilter` |
@@ -310,13 +310,12 @@ advanceSleep(elapsedSec: number): void;  // L232-L238
 
 ## 5. `shapes.ts` — 标准化躯干库
 
-`ShapeId` 与 `SHAPES` 含 **6 种**（`sphere/squircle/hexagon/cloud/droplet/star`，`shapes.ts:L11`、`L138-L236`）。
+`ShapeId` 与 `SHAPES` 含 **2 种**（`sphere/star`，`shapes.ts:L11`、`L82-L110`）。
 
 ### 5.1 类型 / 接口
 
 ```ts
-export type ShapeId = 'sphere' | 'squircle' | 'hexagon' | 'cloud'
-                    | 'droplet' | 'star';    // L11
+export type ShapeId = 'sphere' | 'star';    // L11
 
 export interface CanonicalShape {          // L13-L20
   id: ShapeId;
@@ -329,25 +328,16 @@ export interface CanonicalShape {          // L13-L20
 ### 5.2 常量与函数
 
 ```ts
-export const SHAPES: readonly CanonicalShape[];   // L162-L271（as const）
-export function findShape(id: string | undefined): CanonicalShape | undefined;  // L273-L277
-```
-`findShape` 先 `trim().toLowerCase()` 并剥离前缀 `shape-`，再按 id 查找（`L275-L276`）。
+`SHAPES: readonly CanonicalShape[]`（`as const`）；`findShape` 先 `trim().toLowerCase()` 并剥离前缀 `shape-`，再按 id 查找。
 
-各形状的 `definition.eyes`（`L167-L270`）：
+各形状的 `definition.eyes`：
 
 | id | eyes 中心 (x,y) | spacing | scale |
 | --- | --- | --- | --- |
 | sphere | (50,48) | 18 | 1.12 |
-| squircle | (50,48) | 18 | 1.15 |
-| hexagon | (50,49) | 17 | 1.1 |
-| cloud | (50,52) | 17 | 1.05 |
-| droplet | (50,57) | 16 | 1.08 |
 | star | (50,51) | 15 | 0.96 |
 
-`catmullRomPath`（`L52`）仍供 cloud/droplet 等曲线形状复用。
-
-内部辅助（非导出）：`polygonToRoundedPath`（`L25-L50`）、`catmullRomPath`（`L52-L67`）、`sampleCircleUnit`（`L69-L74`）、`sampleSuperellipseUnit`（`L76-L86`）、`unitToPath`（`L88-L91`）、`normalizePoints`（`L93-L105`）。
+内部辅助（非导出）：`polygonToRoundedPath`、`sampleCircleUnit`、`normalizePoints`。
 
 ---
 
