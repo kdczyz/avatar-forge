@@ -9,7 +9,7 @@ import type { Frame, FrameShape, Matrix } from './frame.ts';
 import { avatarExtent } from './frame.ts';
 import type { AvatarDefinition } from './types.ts';
 import type { Box } from './fx.ts';
-import { applyClayToCanvas, createClayScratch, type ClayScratch } from '../bot/clay.ts';
+import { applyClayToCanvas, applyPlushToCanvas, createClayScratch, type ClayScratch } from '../bot/clay.ts';
 
 /** 位图布局时给动态余量留的边，viewBox 单位。 */
 export const FIT_SLACK = 8;
@@ -226,7 +226,11 @@ export function paintFrame(surface: Surface, frame: Frame, size: number): void {
       const cy = ((sliceBounds.y0 + sliceBounds.y1) * 0.5) * scale - surface.top;
       const rx = ((sliceBounds.x1 - sliceBounds.x0) * 0.5) * scale;
       const ry = ((sliceBounds.y1 - sliceBounds.y0) * 0.5) * scale;
-      applyClayToCanvas(clay, canvas.width, canvas.height, cx, cy, rx, ry, frame.highlight, frame.shadow);
+      if (frame.material === 'plush') {
+        applyPlushToCanvas(clay, canvas.width, canvas.height, cx, cy, rx, ry, frame.highlight, frame.shadow);
+      } else {
+        applyClayToCanvas(clay, canvas.width, canvas.height, cx, cy, rx, ry, frame.highlight, frame.shadow);
+      }
     }
   }
 

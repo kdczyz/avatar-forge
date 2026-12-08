@@ -1,8 +1,8 @@
-/** 工作台：基于 GrokBot 引擎（黏土体积躯干 + 48 点眼环弹簧 + 双节奏状态机）。 */
+/** 工作台：基于 GrokBot 引擎（黏土/毛绒体积躯干 + 48 点眼环弹簧 + 双节奏状态机）。 */
 import './style.css';
 import { renderSvg } from '../core/svg.ts';
 import { validateAvatar } from '../core/validate.ts';
-import type { AvatarDefinition, AvatarMood, AvatarState, BadgeKind } from '../core/types.ts';
+import type { AvatarDefinition, AvatarMood, AvatarState, BadgeKind, Material } from '../core/types.ts';
 import { EXPRESSIONS } from '../bot/ring.ts';
 import { PALETTES, derivePalette } from '../bot/palettes.ts';
 import { SHAPES } from '../bot/shapes.ts';
@@ -44,6 +44,12 @@ const BADGES: { value: BadgeKind; label: string }[] = [
   { value: 'none', label: '无角标' },
   { value: 'blue', label: '蓝点' },
   { value: 'red', label: '红点' },
+];
+
+const MATERIALS: { value: Material; label: string }[] = [
+  { value: 'clay', label: '黏土' },
+  { value: 'plush', label: '毛绒' },
+  { value: 'flat', label: '扁平' },
 ];
 
 const YOURS_KEY = 'avatar-forge:yours';
@@ -90,7 +96,7 @@ const initialSize = isNarrow
 let size = initialSize;
 let state: AvatarState = 'idle';
 let moodMode: AvatarMood | 'auto' = 'auto';
-let clay = true;
+let material: Material = 'plush';
 let orbit = false;
 let badge: BadgeKind = 'none';
 let follow = true;
@@ -115,7 +121,7 @@ const bot = new GrokBot({
   palette: currentPaletteId,
   size,
   depth,
-  clay,
+  material,
   state,
   mood: moodMode,
   orbit,
@@ -191,7 +197,7 @@ function upgradeThumbnails(): void {
       highlightColor: p.highlight,
       shadowColor: p.shadow,
       eyeColor: p.eye,
-      clay: true,
+      material,
       size: 96,
     });
     thumbSvg.set(def.id, svg);
@@ -213,7 +219,7 @@ function updateEmbedPreview(): void {
   const colorAttr = PALETTES.some((p) => p.id === currentPaletteId) ? `palette="${currentPaletteId}"` : `color="${customColor}"`;
   const attrs = [shapeAttr, colorAttr, `state="${state}"`, `size="${Math.min(180, size)}"`];
   if (moodMode !== 'auto') attrs.push(`mood="${moodMode}"`);
-  if (!clay) attrs.push('clay="false"');
+  if (material !== 'clay') attrs.push(`material="${material}"`);
   if (orbit) attrs.push('orbit');
   if (badge !== 'none') attrs.push(`badge="${badge}"`);
   embedPreviewEl.textContent = `<grok-bot ${attrs.join(' ')}></grok-bot>`;
@@ -312,15 +318,27 @@ function syncBadges(): void {
   }
 }
 
+const materialPills = must<HTMLElement>('#material-pills');
+function syncMaterials(): void {
+  materialPills.replaceChildren();
+  for (const item of MATERIALS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('role', 'radio');
+    button.textContent = item.label;
+    button.setAttribute('aria-checked', item.value === material ? 'true' : 'false');
+    button.addEventListener('click', () => {
+      material = item.value;
+      bot.setMaterial(material);
+      syncMaterials();
+      updateEmbedPreview();
+    });
+    materialPills.append(button);
+  }
+}
+
 must<HTMLButtonElement>('#poke').addEventListener('click', () => {
   bot.poke();
-});
-
-const clayInput = must<HTMLInputElement>('#clay');
-clayInput.addEventListener('change', () => {
-  clay = clayInput.checked;
-  bot.setClay(clay);
-  updateEmbedPreview();
 });
 
 const orbitInput = must<HTMLInputElement>('#orbit');
@@ -507,5 +525,6 @@ syncSwatches();
 syncPills();
 syncMood();
 syncBadges();
+syncMaterials();
 buildGallery();
 upgradeThumbnails();

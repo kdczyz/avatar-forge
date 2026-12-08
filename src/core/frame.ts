@@ -9,7 +9,7 @@ import { oklch, parseHex, toHex, toOklch, type Rgb } from './color.ts';
 import { bloomPieces, bodyScale, markParts, ribbonPieces, rimOf, type Box, type Rim } from './fx.ts';
 import { eyePath, plainLook, type EyeSpot } from './eyes.ts';
 import { blendPoses, hashString, computePose, type Pose } from './pose.ts';
-import type { PoseLike } from './types.ts';
+import type { Material, PoseLike } from './types.ts';
 import type { Bounds, Point } from './path.ts';
 import { EYE_H, EYE_W, GAZE_X, GAZE_Y, HAPPY_ARC, analyzeBody, eyeCenters, gazeRange, validateAvatar, type BodyAnalysis, type GazeRange } from './validate.ts';
 import { buildVolume, type EyePlane, type Volume, type VolumeSlice } from './volume.ts';
@@ -59,6 +59,8 @@ export interface Frame {
   highlight: string;
   shadow: string;
   clay: boolean;
+  /** 解析后的身体材质（始终是 clay / plush / flat 之一）。 */
+  material: Material;
   bodyBox: Bounds;
   ink: string;
   paths: FramePath[];
@@ -430,7 +432,9 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
   const b = vol.bounds;
   const pivot = pivotOf(b);
   const { color, highlight, shadow, accent, ink } = colors(options);
-  const clay = options.clay !== false;
+  // material 优先；否则从旧 clay 布尔推断（false -> flat，true/缺省 -> clay）。
+  const material: Material = options.material ?? (options.clay === false ? 'flat' : 'clay');
+  const clay = material !== 'flat';
   const time = Number.isFinite(options.time) ? (options.time as number) : 0;
   const pose = applyElasticity(computePose({
     seed: p.seed,
@@ -639,7 +643,7 @@ export function computeFrame(definition: AvatarDefinition, options: RenderOption
     ...marks,
   ].map((s, i) => (s.kind === 'ribbon' ? { ...s, key: `ribbon-${i}` } : s));
 
-  return { name: p.def.name, color, highlight, shadow, clay, bodyBox: b, ink, paths: [...paths.values()], root, shapes: ordered, pose: blended };
+  return { name: p.def.name, color, highlight, shadow, clay, material, bodyBox: b, ink, paths: [...paths.values()], root, shapes: ordered, pose: blended };
 }
 
 /** 一帧可用的方形范围（viewBox 单位），canvas 用它做位图上限。 */

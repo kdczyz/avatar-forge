@@ -199,3 +199,28 @@ describe('2 canonical shapes & 12 palettes', () => {
     expect(reused.clay).toBe(fakeClay);
   });
 });
+
+describe('surface materials', () => {
+  const def = SHAPES[0].definition;
+
+  it('resolves material with clay:false backward compatibility', () => {
+    expect(computeFrame(def, {}).material).toBe('clay');
+    expect(computeFrame(def, { clay: false }).material).toBe('flat');
+    expect(computeFrame(def, { material: 'plush' }).material).toBe('plush');
+    // material 优先于旧的 clay 布尔
+    expect(computeFrame(def, { clay: false, material: 'plush' }).material).toBe('plush');
+  });
+
+  it('emits a plush filter for plush material and no filter for flat', () => {
+    const plush = renderSvg(def, { material: 'plush', size: 128 });
+    expect(plush).toContain('feTurbulence');
+    expect(plush).toContain('feDisplacementMap');
+    expect(plush).toContain('filter="url(#clay-');
+
+    const clay = renderSvg(def, { material: 'clay', size: 128 });
+    expect(clay).not.toContain('feTurbulence');
+
+    const flat = renderSvg(def, { clay: false, size: 128 });
+    expect(flat).not.toContain('filter="url(#clay-');
+  });
+});
